@@ -27,3 +27,19 @@ def makeCubeFile() =
 
   // 3. Generoidaan sivu. Kaikki hoituu tällä yhdellä rivillä!
   HtmlVisualizer.writeToFile(startCube, moves, "rubik_animoitu.html")
+
+def makeCubeFile(algoritmi: List[Move] => List[Move]) =
+
+  //Jokin sekoitus
+  val sekoitus = RubiksCube.generateScramble(20)
+  println("Sekoitus on: " + sekoitus)
+  //Ratkaistu kuutio
+  val startCube = RubiksCube.solved()
+  //Sekoitettu kuutio
+  val sekoitettuKuutio = startCube.applyMoves(sekoitus)
+
+  //Tehdyt siirrot, jotka käyttää annettua algoritmia. Siirtoja voi olla mielivaltainen määrä
+  val moves = algoritmi(sekoitus)
+
+  HtmlVisualizer.writeToFile(sekoitettuKuutio, moves, "rubik_animoitu.html")
+
