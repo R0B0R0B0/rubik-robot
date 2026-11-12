@@ -191,7 +191,7 @@ object HtmlVisualizer {
         let animationAxis = 'y';
         let animationTargetAngle = 0;
         let animationCurrentAngle = 0;
-        const animationSpeed = 0.1;
+        const animationSpeed = 0.025;
 
         function startMove(moveName, direction) {
             if (isAnimating) return;

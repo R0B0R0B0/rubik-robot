@@ -255,7 +255,7 @@ class Cube(initialEdges: Buffer[Int], initialCorners: Buffer[Corner]):
 
 
   //scramble metodi luo sekoituksen joka on sille syötetyn luvun pituinen. se muuttaa kuution tilan sekoitetuksi ja tulostaa sekoituksen.
-  def scramble(depth: Int): Unit =
+  def scramble(depth: Int): String =
 
     val faces = Array("R", "L", "U", "D", "F", "B")
     val types = Array("", "P", "2")
@@ -301,9 +301,10 @@ class Cube(initialEdges: Buffer[Int], initialCorners: Buffer[Corner]):
     val scrambleStr = sb.toString
   
     println(s"Scramble: $scrambleStr")
-  
+
     move(scrambleStr)
 
+    scrambleStr
 
   // ==================================================
   //      RATKAISIJAVAIHEET (EI B-SIIRTOJA MISSÄÄN)

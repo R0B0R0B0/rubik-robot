@@ -43,3 +43,13 @@ def makeCubeFile(algoritmi: RubiksCube => List[Move]) =
 
   HtmlVisualizer.writeToFile(sekoitettuKuutio, moves, "rubik_animoitu.html")
 
+
+
+def makeCubeFile2(sekoitus: List[Move], ratkaisut: List[Move]) =
+
+  //Ratkaistu kuutio
+  val startCube = RubiksCube.solved()
+  //Sekoitettu kuutio
+  val sekoitettuKuutio = startCube.applyMoves(sekoitus)
+
+  HtmlVisualizer.writeToFile(sekoitettuKuutio, ratkaisut, "rubik_animoitu.html")
