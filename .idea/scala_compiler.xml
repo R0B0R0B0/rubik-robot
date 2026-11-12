@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ScalaCompilerConfiguration">
+    <option name="separateProdTestSources" value="true" />
+    <profile name="sbt 1" modules="rubik_5238,rubik_5238.main,rubik_5238.test,skaalailua,skaalailua.main,skaalailua.test" />
+  </component>
+</project>
