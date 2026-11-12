@@ -17,7 +17,6 @@ case class RubiksCube(cubies: Map[Point3D, Cubie]) {
     jsonElements.mkString("[", ",\n", "]")
   }
 
-  // --- TÄSSÄ ON PYYDETTY FUNKTIO ---
   // Ottaa vastaan listan liikkeitä ja soveltaa ne peräkkäin kuution dataan
   def applyMoves(moves: Seq[Move]): RubiksCube = {
     moves.foldLeft(this)((cube, move) => cube.applyMove(move))
@@ -63,6 +62,9 @@ case class RubiksCube(cubies: Map[Point3D, Cubie]) {
 
     RubiksCube(updatedCubies)
   }
+  
+  def currentArrangement = ???
+    //kulmat, 
 }
 
 object RubiksCube {

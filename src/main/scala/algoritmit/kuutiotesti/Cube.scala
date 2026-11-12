@@ -14,7 +14,7 @@ import scala.util.Random
 // kuution mallinnus on hyvin epäselvää. se kuitenkin toimii. tähän sen toimintaa on kuitenkin haastava kirjata, joten selitän sen mieluummin kysyttäessä
 // Databaset on tekoälyn tekemiä enkä ole tutkinut niitä sen enempää. perusperiaatteen kuitenkin ymmärrän.
 
-// kaikkea saa muuttaa vapaasti
+// kaikkea saa muuttaa vapaasti (niin kauan kun mikään ei hajoa)
 
 
 
