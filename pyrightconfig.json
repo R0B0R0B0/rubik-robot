@@ -1,0 +1,5 @@
+{
+    "extraPaths": [
+        "solve-provider-py/env/lib/*/site-packages"
+    ]
+}

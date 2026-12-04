@@ -1,0 +1,10 @@
+venv/
+env/
+.venv/
+.env/
+
+*.pyc
+__pycache__/
+
+# Generated kociemba algorithm tables. Can take a long time (~1h) to generate
+twophase/

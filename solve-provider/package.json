@@ -1,0 +1,17 @@
+{
+  "name": "solver-thing",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "serve": "node src/main.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cube-solver": "^2.4.1",
+    "express": "^5.3.0",
+    "serialport": "^13.0.0"
+  }
+}

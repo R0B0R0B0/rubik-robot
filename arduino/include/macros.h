@@ -1,0 +1,19 @@
+#pragma once
+
+#define TEST_BTN_PIN 2
+#define KILL_PIN 3
+
+#define DIR_PIN 6
+
+// step pins
+#define MOTOR_D 7
+#define MOTOR_R 8
+#define MOTOR_L 9
+#define MOTOR_F 10
+#define MOTOR_B 11
+
+#define DEG360 (200*8)
+#define DEG180 (200*4)
+#define DEG90 (200*2)
+
+#define END '$'
