@@ -1,7 +1,6 @@
 #include <Arduino.h>
 
 #include "instructions.h"
-#include "util.h"
 #include "macros.h"
 
 const int Instructions::MAX_MOVES;
