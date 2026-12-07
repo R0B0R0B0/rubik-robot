@@ -1,0 +1,142 @@
+struct Coord {
+  int row;
+  int col;
+};
+
+int sensoriMones = 0;
+int grid[6][8] = {0};
+
+Coord list[] = {
+//eka kerta
+  {6, 4}, {6, 3}, {6, 2}, {6, 1}, {6, 8}, {6, 7}, {6, 6}, {6, 5},
+//toka kerta
+  {4, 2}, {4, 1}, {3, 8}, {4, 7}, {4, 6}, {4, 5}, {3, 4}, {4, 3},
+//kolmas kerta
+  {2, 6}, {2, 5}, {5, 4}, {2, 3}, {2, 2}, {2, 1}, {5, 8}, {2, 7},
+//neljäs kerta
+  {4, 4}, {5, 3}, {5, 2}, {5, 1}, {4, 8}, {5, 7}, {5, 6}, {5, 5},
+//viides kerta
+  {2, 8}, {3, 7}, {3, 6}, {3, 5}, {2, 4}, {3, 3}, {3, 2}, {3, 1},
+//kuudes kerta
+  {1, 8}, {1, 7}, {1, 6}, {1, 5}, {1, 4}, {1, 3}, {1, 2}, {1, 1}
+};
+
+void setup() {
+  Serial.begin(9600);
+  //napit sun muut
+}
+
+
+//täydennä moottorit
+void motorRight(int turn) {
+
+}
+
+void motorLeft(int turn) {
+
+}
+
+void motorFront(int turn) {
+
+}
+
+void motorBack(int turn) {
+
+}
+
+void motorDown(int turn) {
+
+}
+
+
+void sensori() {
+  grid[ list[sensoriMones].row - 1 ][ list[sensoriMones].col - 1 ] = 1; //VÄRI SENSORIN ARVO;
+  sensoriMones ++;
+}
+
+void skannaus() {
+  for (int i = 0; i < 8; i++) {
+    sensori();
+    motorDown(45);
+  }
+}
+
+void tulostaGrid() {
+  Serial.println("--- SKANNATTU RUUDUKKO ---");
+  
+  for (int r = 0; r < 6; r++) {      // Käy läpi rivit 0–5
+    for (int c = 0; c < 8; c++) {    // Käy läpi sarakkeet 0–7
+      Serial.print(grid[r][c]);      // Tulostaa luvun samalle riville
+      Serial.print("\t");            // Lisää sarkaimen (tab), jotta sarakkeet pysyvät suorassa
+    }
+    Serial.println();                // Vaihtaa uuden rivin jokaisen 8 luvun jälkeen
+  }
+  
+  Serial.println("--------------------------");
+}
+
+
+
+void loop() {
+
+  while (false /*vaihda tähän nappi aktivoimaan prosessi*/) {
+    delay(10);
+  }
+
+  skannaus();
+
+  motorFront(90);
+  motorBack(-90);
+  motorRight (-90);
+  motorLeft(90);
+
+  skannaus();
+
+  motorRight(90);
+  motorLeft(-90);
+  motorFront(180);
+  motorBack(180);
+  motorRight(90);
+  motorLeft(-90);
+
+  skannaus();
+
+  motorRight(-90);
+  motorLeft(90);
+  motorFront(90);
+  motorBack(-90);
+  motorLeft(90);
+  motorRight(-90);
+  motorFront(-90);
+  motorBack(90);
+
+  skannaus();
+
+  motorFront(90);
+  motorBack(-90);
+  motorRight(180);
+  motorLeft(180);
+  motorFront(90);
+  motorBack(-90);
+
+  skannaus();
+
+  motorFront(90);
+  motorBack(-90);
+  motorLeft(-90);
+  motorRight(90);
+
+  skannaus();
+  sensoriMones = 0;
+
+  motorRight(90);
+  motorLeft(-90);
+  motorBack(180);
+  motorFront(180);
+  motorRight(90);
+  motorLeft(-90);
+
+  Serial.println("Skannaus valmis!");
+  tulostaGrid(); //ai tekemä ota myöhemmin pois
+  delay(1000);
+}
