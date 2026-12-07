@@ -16,4 +16,7 @@
 #define DEG180 (200*4)
 #define DEG90 (200*2)
 
-#define END '$'
+#define MSG_START '<'
+#define MSG_END '>'
+
+#define MSG_KIND_RUBIKS 1

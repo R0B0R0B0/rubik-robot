@@ -2,9 +2,8 @@
 #pragma once
 
 typedef struct {
-    int motor;
-    int dir; // LOW|HIGH
-    int steps;
+    uint8_t motor;
+    int8_t multiplier;
 } motor_move_t;
 
 class Instructions {
@@ -12,15 +11,16 @@ private:
     void stepper_tick(int dir, int step_pin);
 
 public:
-    static const int MAX_MOVES = 100;
+    static const int MAX_MOVES = 150;
     motor_move_t moves[MAX_MOVES];
     int move_i;
     int moves_n;
     int step_i;
     bool done;
-    static Instructions* from_rubiks(char *rubiks_str);
+    void from_rubiks(char *rubiks_str);
     Instructions();
-    void add_move(int motor, int dir);
+    void reset();
+    void add_move(int motor, int multiplier);
     void tick();
     void print_moves();
 };

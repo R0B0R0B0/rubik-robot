@@ -6,7 +6,7 @@
 
 const int Instructions::MAX_MOVES;
 
-static int parse_rubiks_move(char* rubiks_move, Instructions *ins);
+static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins);
 
 static void parse_rubiks_str(char* rubiks_str, Instructions *ins);
 
@@ -18,41 +18,40 @@ void Instructions::stepper_tick(int dir, int step_pin) {
     delayMicroseconds(1000);
 }
 
-Instructions* Instructions::from_rubiks(char* rubiks_str) {
-    Instructions *ins = new Instructions();
-    parse_rubiks_str(rubiks_str, ins);
-    return ins;
+void Instructions::from_rubiks(char* rubiks_str) {
+    this->reset();
+    parse_rubiks_str(rubiks_str, this);
 }
 
 Instructions::Instructions() {
+    this->reset();
+}
+
+void Instructions::reset() {
     this->move_i = 0;
     this->moves_n = 0;
     this->step_i = 0;
-    this->done = false;
+    this->done = true;
 }
 
-void Instructions::add_move(int motor, int dir) {
+void Instructions::add_move(int motor, int multiplier) {
     motor_move_t* m = &this->moves[this->moves_n++];
     m->motor = motor;
-    m->dir = dir;
-    m->steps = DEG90;
+    m->multiplier = multiplier;
 }
 
 void Instructions::tick() {
-    if (this->moves_n == 0)
+    if (this->moves_n == 0) {
+        this->done = true;
         return;
+    }
 
     motor_move_t cur_move = this->moves[this->move_i];
-    int dir = cur_move.dir;
     int step_pin = cur_move.motor;
-    int steps = cur_move.steps;
+    int dir = cur_move.multiplier < 0 ? -1 : 1;
+    int steps = DEG90 * cur_move.multiplier;
     
     this->stepper_tick(dir, step_pin);
-
-    //if (wrap_increment(&step_i, steps))
-    //    wrap_increment(&move_i, moves_n);
-    
-    // wrap_increment(&step_1, steps) && wrap_increment(&move_i, moves_n);
 
     if (++this->step_i >= steps) {
         this->step_i = 0;
@@ -68,22 +67,18 @@ void Instructions::print_moves() {
     for (int i = 0; i < moves_n; i++) {
         Serial.print("\t{ motor: ");
         Serial.print(moves[i].motor);
-        Serial.print(", dir: ");
-        Serial.print(moves[i].dir);
-        Serial.print(", steps: ");
-        Serial.print(moves[i].steps);
+        Serial.print(", multiplier: ");
+        Serial.print(moves[i].multiplier);
         Serial.println(" },");
     }
     Serial.println("]");
-    Serial.write(END);
 }
 
-static int parse_rubiks_move(char* rubiks_move, Instructions *ins) {
+static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins) {
     int motor;
     bool invert = false;
     bool twice = false;
     
-    int len = strlen(rubiks_move);
     if (len == 0 || len > 2)
         return 1; // wrong length
     else if (len == 2) {
@@ -107,26 +102,29 @@ static int parse_rubiks_move(char* rubiks_move, Instructions *ins) {
             return 1; // unknown first char
     }
 
-    for (int i = 0; i < (twice ? 2 : 1); i++)
-        ins->add_move(motor, invert ? HIGH : LOW);
+    int8_t mult = (invert ? -1 : 1) * (twice ? 2 : 1); // multiplier to 90 degree rotation
+    ins->add_move(motor, mult);
     
     return 0;
 }
 
-static void parse_rubiks_str(char* rubiks_str, Instructions *ins) {
-    int max = Instructions::MAX_MOVES;
-    char* rubiks_moves[max];
-    int rubiks_moves_n = split_space(rubiks_str, rubiks_moves, max);
-    if (rubiks_moves_n > max) {
-        Serial.println("Too many moves for buffer, some omitted");
-        rubiks_moves_n = max;
-    }
-
-    ins->moves_n = 0;
-    for (int i = 0; i < rubiks_moves_n; i++) {
-        int result = parse_rubiks_move(rubiks_moves[i], ins);
-        if (result != 0) {
-            // parse error
+static void parse_rubiks_str(char *rubiks_str, Instructions *ins) {
+    char *word_begin = NULL;
+    for (char *p = rubiks_str; ; p++) {
+        if (*p == ' ' || *p == '\0') {
+            if (word_begin != NULL) {
+                if (ins->moves_n >= Instructions::MAX_MOVES)
+                    break; // todo better handling
+                int code = parse_rubiks_move(word_begin, p - word_begin, ins);
+                if (code != 0) {
+                    // parse error
+                }
+                word_begin = NULL;
+            }
+            if (*p == '\0')
+                break;
         }
+        else if (word_begin == NULL)
+            word_begin = p;
     }
 }
