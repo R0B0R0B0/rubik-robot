@@ -48,7 +48,7 @@ void Instructions::tick() {
     motor_move_t cur_move = this->moves[this->move_i];
     int step_pin = cur_move.motor;
     int dir = cur_move.multiplier < 0 ? -1 : 1;
-    int steps = DEG90 * cur_move.multiplier;
+    int steps = DEG90 * abs(cur_move.multiplier);
     
     this->stepper_tick(dir, step_pin);
 
