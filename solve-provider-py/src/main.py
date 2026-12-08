@@ -1,8 +1,9 @@
 import threading
+import random
 
 import serial
 import serial.tools.list_ports
-from flask import Flask, request
+from flask import Flask, request, redirect, url_for
 import twophase.solver as sv
 
 #cubestring = 'DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL'
@@ -56,36 +57,90 @@ def read_messages():
 
     return messages
 
-def print_serial():
+def listen_serial():
     while True:
         try:
             for message in read_messages():
-                print(f"Arduino says:\n{message}")
+                consume_message(message)
         except Exception as e:
             print(e) # schlorp up errors (non-silently) cuz we don't care here
 
-app = Flask(__name__)
+def consume_message(message):
+    print(f"Arduino says:\n{message}")
+    if message[0] == "2":
+        send_solve_for(message[1:])
 
-@app.get("/api")
-def api():
-    #return request.args.get("balls")
-    cube = request.args.get("cube", None)
-    if cube == None:
-        return "Bad request"
-    solve = sv.solve(cube, 19, 2)
+def send_solve_for(cube):
+    #solve = sv.solve(cube, 19, 2)
+    return send_solve(sv.solve(cube, 0, 2))
+
+def send_solve(solve):
     if "Error" in solve:
         with sr_lock:
-            sr_port.write(MSG_START + b"1" + MSG_END)
-        return "No solve"
+            sr_port.write(MSG_START + b"1" + MSG_END) # 1 = rubiks str
+        return None
     transformed = transform_solution(solve)
     with sr_lock:
         sr_port.write(MSG_START + b"1" + transformed.encode() + MSG_END)
+    return solve
+
+app = Flask(__name__)
+app_port = 3000
+
+@app.get("/solve")
+def solve_page():
+    cube = request.args.get("cube", None)
+    if cube == None:
+        return "Bad request"
+    solve = send_solve_for(cube)
+    if solve is None:
+        return "No solve"
+    transformed = transform_solution(solve)
     
     html = "Solved:" + "<br>"
     html += solve + "<br>"
     html += "Length: " + str(solve.count(" ")) + "<br>"
     html += transformed + "<br>"
     html += "Length: " + str(transformed.count(" ") + 1) + "<br>"
+    return html
+
+@app.get("/scan")
+def scan():
+    with sr_lock:
+        sr_port.write(MSG_START + b"2" + MSG_END)
+    return "sent scan signal"
+
+@app.get("/shuffle")
+def shuffle():
+    moves = random_moves()
+    return redirect(url_for("send_moves", moves=moves))
+    #return send_moves()
+
+@app.get("/moves")
+def send_moves():
+    moves = request.args.get("moves", None)
+    if moves is None:
+        return "Bad request"
+    with sr_lock:
+        sr_port.write(MSG_START + b"1" + moves.encode() + MSG_END)
+    return f"sent {moves}"
+
+@app.get("/")
+def index():
+    ex = {
+        "U": "UUUUUUUUUBBBRRRRRRRRRFFFFFFDDDDDDDDDFFFLLLLLLLLLBBBBBB",
+        "R": "UUFUUFUUFRRRRRRRRRFFDFFDFFDDDBDDBDDBLLLLLLLLLUBBUBBUBB",
+        "F": "UUUUUULLLURRURRURRFFFFFFFFFRRRDDDDDDLLDLLDLLDBBBBBBBBB",
+        "D": "UUUUUUUUURRRRRRFFFFFFFFFLLLDDDDDDDDDLLLLLLBBBBBBBBBRRR",
+        "L": "BUUBUUBUURRRRRRRRRUFFUFFUFFFDDFDDFDDLLLLLLLLLBBDBBDBBD",
+        "B": "RRRUUUUUURRDRRDRRDFFFFFFFFFDDDDDDLLLULLULLULLBBBBBBBBB",
+        "19":"DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL"
+    }
+    html = ""
+    for key in ex.keys():
+        html += f'<a href="{url_for("solve_page", cube=ex[key])}">Solve {key}</a><br>'
+    html += f'<a href="{url_for("shuffle")}">Shuffle</a><br>'
+    html += f'<a href="{url_for("scan")}">Scan</a><br>'
     return html
 
 def transform_solution(solution: str):
@@ -98,6 +153,17 @@ def transform_solution(solution: str):
     solution = solution.replace("U", U)
     return solution
 
+def random_moves():
+    moves = []
+    prev_side = None
+    for _ in range(25):
+        while (side := "RFDLB"[random.randrange(5)]) == prev_side:
+            pass
+        modifier = ["", "", "", "'", "2"][random.randrange(5)]
+        moves.append(side + modifier)
+        prev_side = side
+    return " ".join(moves)
+
 if __name__ == "__main__":
-    threading.Thread(target=print_serial, daemon=True).start()
-    app.run(host="localhost", port=3000)
+    threading.Thread(target=listen_serial, daemon=True).start()
+    app.run(host="localhost", port=app_port)

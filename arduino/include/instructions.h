@@ -15,6 +15,7 @@ public:
     int move_i;
     int moves_n;
     int step_i;
+    bool step_done;
     bool done;
     void from_rubiks(char *rubiks_str);
     Instructions();

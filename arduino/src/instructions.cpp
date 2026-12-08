@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "instructions.h"
+#include "messaging.h"
 #include "macros.h"
 
 const int Instructions::MAX_MOVES;
@@ -12,14 +13,15 @@ static void parse_rubiks_str(char* rubiks_str, Instructions *ins);
 void Instructions::stepper_tick(int dir, int step_pin) {
     digitalWrite(DIR_PIN, dir);
     digitalWrite(step_pin, HIGH);
-    delayMicroseconds(1000);
+    delayMicroseconds(500);
     digitalWrite(step_pin, LOW);
-    delayMicroseconds(1000);
+    delayMicroseconds(500);
 }
 
 void Instructions::from_rubiks(char* rubiks_str) {
     this->reset();
     parse_rubiks_str(rubiks_str, this);
+    this->done = false;
 }
 
 Instructions::Instructions() {
@@ -30,6 +32,7 @@ void Instructions::reset() {
     this->move_i = 0;
     this->moves_n = 0;
     this->step_i = 0;
+    this->step_done = false;
     this->done = true;
 }
 
@@ -40,6 +43,8 @@ void Instructions::add_move(int motor, int multiplier) {
 }
 
 void Instructions::tick() {
+    this->step_done = false;
+
     if (this->moves_n == 0) {
         this->done = true;
         return;
@@ -48,12 +53,23 @@ void Instructions::tick() {
     motor_move_t cur_move = this->moves[this->move_i];
     int step_pin = cur_move.motor;
     int dir = cur_move.multiplier < 0 ? -1 : 1;
-    int steps = DEG90 * abs(cur_move.multiplier);
+    int steps = DEG45 * abs(cur_move.multiplier);
+    
+    // temporary
+    if (true) {}
+    else if (step_pin == MOTOR_B)
+        steps += 4;
+    else if (step_pin == MOTOR_L)
+        steps += 2;
+    else if (step_pin == MOTOR_R)
+        steps += 3;
     
     this->stepper_tick(dir, step_pin);
 
     if (++this->step_i >= steps) {
+        Messaging::send_message(String(steps).c_str());
         this->step_i = 0;
+        this->step_done = true;
         if (++this->move_i >= moves_n) {
             this->move_i = 0;
             this->done = true;
@@ -101,7 +117,7 @@ static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins) 
             return 1; // unknown first char
     }
 
-    int8_t mult = (invert ? -1 : 1) * (twice ? 2 : 1); // multiplier to 90 degree rotation
+    int8_t mult = 2 * (invert ? -1 : 1) * (twice ? 2 : 1); // multiplier to 45 degree rotation
     ins->add_move(motor, mult);
     
     return 0;
