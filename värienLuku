@@ -1,0 +1,175 @@
+#include <Wire.h>
+#include "Adafruit_TCS34725.h"
+
+Adafruit_TCS34725 tcs = Adafruit_TCS34725(TCS34725_INTEGRATIONTIME_50MS, TCS34725_GAIN_4X);
+
+bool isCorner = true; //tähän tulee arvo kuution pyöritysohjelmalta
+
+struct rgbValue {
+  float red;
+  float green;
+  float blue;
+};
+
+struct colorRange {
+  float redMin;
+  float redMax;
+  float greenMin;
+  float greenMax;
+  float blueMin;
+  float blueMax;
+  float clearMin;
+  float clearMax;
+};
+
+//red green(keskel) blue
+//0.36
+//0.40
+//0.24
+
+//white green yellow
+//0.35
+//0.42
+//0.23
+
+//white green white
+//0.35
+//0.40
+//0.25
+
+// avg
+// 0.3533
+// 0.40677
+// 0.24
+
+
+//white blue white
+// 0.35
+// 0.36
+// 0.29
+
+//yellow blue green
+// 0.36
+// 0.37
+// 0.27
+
+//red blue red
+// 0.39
+// 0.32
+// 0.28
+
+// green blue blue
+// 0.35
+// 0.36
+// 0.29
+
+// avg
+// 0.3625
+// 0.3405
+// 0.2825
+
+colorRange redBounds = {0.46, 0.51, 0.25, 0.32, 0.19, 1, 0, 3000}; //esimerkkimittaus: 0.52, 0.27, 0.21 JA 0.50, 0.28, 0.21
+colorRange orangeBounds = {0.51, 1, 0.24, 0.32, 0.17, 0.22, 0, 6000}; //0.57, 0.25, 0.18
+colorRange yellowBounds = {0.40, 1, 0.36, 1, 0.19, 0.3, 0, 6000}; //0.42, 0.39, 0.28
+colorRange blueBounds = {0.36, 0.43, 0.31, 0.38, 0.25, 0.29, 0, 3600}; // 0.37, 0.37, 0.26 JA 0.38, 0.33, 0.28
+colorRange greenBounds = {0.35, 0.4, 0.37, 0.44, 0.21, 0.27, 0, 6000}; //0.36, 0.40, 0.23 JA 0.35, 0.40, 0.25
+//valkoinen 0.37, 0.35, 0.28
+//JOS EI TOIMI, kokeile clear-arvoja ja toki uusia mittauksia eka
+//float red, green, blue, clear;
+//tcs.getRawData(&red, &green, &blue, &clear);
+
+colorRange redBoundsC = {0.47, 0.57, 0.24, 0.32, 0.19, 0.23, 0, 2000};
+colorRange orangeBoundsC = {0.48, 1, 0.24, 0.32, 0.16, 0.23, 0, 6000}; 
+colorRange yellowBoundsC = {0.38, 0.48, 0.33, 0.42, 0.17, 0.22, 1900, 6000}; 
+colorRange blueBoundsC = {0.33, 0.47, 0.29, 0.39, 0.23, 0.32, 0, 1800}; 
+colorRange greenBoundsC = {0.335, 0.47, 0.33, 0.44, 0.19, 0.27, 0, 2000};
+
+String colorIndexes[] = {"red", "orange", "yellow", "blue", "green"};
+
+const colorRange colorRanges[] = {redBounds, orangeBounds, yellowBounds, blueBounds, greenBounds};
+const colorRange cornerColorRanges[] = {redBoundsC, orangeBoundsC, yellowBoundsC, blueBoundsC, greenBoundsC};
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("SETUP ALKAA");
+
+  if (tcs.begin()) {
+    Serial.println("Found sensor");
+  } else {
+    Serial.println("No TCS34725 found ... check your connections");
+    while (1); // halt!
+  }
+
+}
+String chooseColor(const colorRange colorranges[], int rangeLenght, const String colorindexes[], rgbValue measured, float clear) {
+  for (int i = 0; i<rangeLenght; i++) {
+    if (colorranges[i].redMin <= measured.red && colorranges[i].redMax >= measured.red
+    && colorranges[i].greenMin <= measured.green && colorranges[i].greenMax >= measured.green 
+    && colorranges[i].blueMin <= measured.blue && colorranges[i].blueMax >= measured.blue
+    && colorranges[i].clearMin <= clear && colorranges[i].clearMax >= clear) {
+      
+      return colorindexes[i];
+    }
+  
+  }
+  return "white";
+}
+
+String cornerChooseColor(int rangeLenght, const String colorindexes[], rgbValue measured, float clear) {
+  return chooseColor(cornerColorRanges, rangeLenght, colorindexes, measured, clear);
+}
+
+String notCornerChooseColor(int rangeLenght, const String colorindexes[], rgbValue measured, float clear) {
+  return chooseColor(colorRanges, rangeLenght, colorindexes, measured, clear);
+}
+
+void loop() {
+  uint16_t red1, green1, blue1, red2, green2, blue2, red3, green3, blue3, clear1, clear2, clear3;
+  
+  tcs.setInterrupt(false);  // turn on LED
+
+  delay(60);  // takes 50ms to read
+
+  tcs.getRawData(&red1, &green1, &blue1, &clear1);
+  delay(50);
+  tcs.getRawData(&red2, &green2, &blue2, &clear2);
+  delay(50);
+  tcs.getRawData(&red3, &green3, &blue3, &clear3);
+
+  tcs.setInterrupt(true);  // turn off LED
+  
+  rgbValue measured = {
+  static_cast<float>((red1 + red2 + red3) / 3.0f),
+  static_cast<float>((green1 + green2 + green3) / 3.0f),
+  static_cast<float>((blue1 + blue2 + blue3) / 3.0f)
+  };
+
+  float sum = measured.red + measured.green + measured.blue;
+  float avgClear = (clear1 + clear2 + clear3) / 3;
+ 
+  float redShare   = measured.red / sum;
+  float greenShare = measured.green / sum;
+  float blueShare  = measured.blue / sum;
+  
+  rgbValue colorShares = {redShare, greenShare, blueShare};
+  Serial.println(redShare);
+  Serial.println(greenShare);
+  Serial.println(blueShare);
+  Serial.println(avgClear);
+
+  String currentColor = "white";
+  if (isCorner) {
+    currentColor = cornerChooseColor(5, colorIndexes, colorShares, avgClear);
+  }
+  else {
+    currentColor = notCornerChooseColor(5, colorIndexes, colorShares, avgClear);
+  }
+
+  Serial.print("R:\t"); Serial.print(int(measured.red)); 
+  Serial.print("\tG:\t"); Serial.print(int(measured.green)); 
+  Serial.print("\tB:\t"); Serial.print(int(measured.blue));
+  Serial.print(":\t" + currentColor);
+  Serial.print("\n");
+
+}
+
