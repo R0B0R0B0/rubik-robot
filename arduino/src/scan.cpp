@@ -2,6 +2,7 @@
 #include "instructions.h"
 #include "macros.h"
 #include "messaging.h"
+#include "colorScan.h"
 
 typedef struct {
     int row;
@@ -9,8 +10,6 @@ typedef struct {
 } coord_t;
 
 typedef int color_t;
-
-void scan_update();
 
 static char color_to_letter(color_t clr);
 
@@ -27,6 +26,8 @@ static void motor_back(int deg, Instructions *ins);
 static void motor_right(int deg, Instructions *ins);
 
 static void motor_left(int deg, Instructions *ins);
+
+void scan_update();
 
 /** maps the i-th scanned sticker to its position on the cube */
 coord_t scan_positions[] = {
@@ -72,7 +73,8 @@ void scan_start(Instructions *ins) {
     Messaging::send_message("start");
 }
 
-/*int color(int values[4]) {
+/*
+int color(int values[4]) {
     int bounds[6][4][2]; // placeholder
     int best_score = 0;
     int best_score_i = -1;
@@ -130,11 +132,12 @@ static char color_to_letter(color_t clr) {
     return "URFDLB"[clr];
 }
 
+//Reads the sensor
 static color_t read_sensor() {
-    static int calls = 0;
-    return calls++ % 6;
+    return scanColor().value;
 }
 
+//All the moves done to scan the cube
 static void instructions_for_scan(Instructions *ins) {
     add_45_rotations(ins);
     
