@@ -19,8 +19,8 @@ U2 = "R L F2 B2 R' L' D2 R L F2 B2 R' L'"
 def find_arduino_port():
     for port in serial.tools.list_ports.comports():
         if ("Arduino" in port.description or 
-            "CH340" in port.description or
-            (port.manufacturer and "Arduino" in port.manufacturer)):
+            "CP2102" in port.description or
+            (port.manufacturer and "Silicon Labs" in port.manufacturer)):
             return port.device
     return None
 
@@ -52,7 +52,7 @@ def read_messages():
                 messages.append(message_buffer.decode(errors="replace"))
             message_buffer.clear()
             msg_open = False
-        else:
+        elif msg_open:
             message_buffer.append(byte)
 
     return messages
@@ -63,11 +63,12 @@ def listen_serial():
             for message in read_messages():
                 consume_message(message)
         except Exception as e:
+            print("Python error: ")
             print(e) # schlorp up errors (non-silently) cuz we don't care here
 
 def consume_message(message):
     print(f"Arduino says:\n{message}")
-    if message[0] == "2":
+    if len(message) > 0 and message[0] == "2":
         send_solve_for(message[1:])
 
 def send_solve_for(cube):
@@ -125,6 +126,17 @@ def send_moves():
         sr_port.write(MSG_START + b"1" + moves.encode() + MSG_END)
     return f"sent {moves}"
 
+@app.get("/a_shuffle")
+def a_shuffle():
+    moves = "F R L B' D R2 F R L F' B2"
+    return redirect(url_for("send_moves", moves=moves))
+
+@app.get("/anti_a_shuffle")
+def a_shuffle():
+    moves = "anti yllä"
+    return redirect(url_for("send_moves", moves=moves))
+
+
 @app.get("/")
 def index():
     ex = {
@@ -134,13 +146,17 @@ def index():
         "D": "UUUUUUUUURRRRRRFFFFFFFFFLLLDDDDDDDDDLLLLLLBBBBBBBBBRRR",
         "L": "BUUBUUBUURRRRRRRRRUFFUFFUFFFDDFDDFDDLLLLLLLLLBBDBBDBBD",
         "B": "RRRUUUUUURRDRRDRRDFFFFFFFFFDDDDDDLLLULLULLULLBBBBBBBBB",
-        "19":"DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL"
+        "19":"DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL",
+        "a_shuffle_starting_pos_ratkaisu" : "DBDBUFBUURLLURUBRLDFFUFBDBUFLRDDDULFLDRFLLBFRBRFRBRUDL",
+        "eras_ratkaisu" : "UFDUUUDBFDFLRLDRURRLLFBBLDBURUFDBUUFRRBLRDBLFBRFBFDDLL"
     }
     html = ""
     for key in ex.keys():
         html += f'<a href="{url_for("solve_page", cube=ex[key])}">Solve {key}</a><br>'
     html += f'<a href="{url_for("shuffle")}">Shuffle</a><br>'
     html += f'<a href="{url_for("scan")}">Scan</a><br>'
+    html += f'<a href="{url_for("a_shuffle")}">A shuffle</a><br>'
+    html += f'<a href="{url_for("anti_a_shuffle")}">Anti A shuffle</a><br>'
     return html
 
 def transform_solution(solution: str):
