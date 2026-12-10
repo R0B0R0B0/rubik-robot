@@ -18,7 +18,7 @@ def find_esp_port():
     return None
 
 def open_serial():
-    port = find_esp_port()
+    port = find_esp_port() or find_arduino_port()
 
     if not port:
         print("Microcontroller port not found")
