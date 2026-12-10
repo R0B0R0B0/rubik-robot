@@ -3,6 +3,7 @@ import threading
 from serial_helper import open_serial
 
 sr_lock = threading.Lock()
+consume_lock = threading.Lock()
 sr_port = open_serial()
 print("Serial connected")
 #sr_port.write(f"{MSG_START}wassup{MSG_END}".encode())
@@ -39,8 +40,9 @@ def listen(consume_message):
         while True:
             try:
                 for message in read_messages():
-                    code = None if len(message) == 0 else message[0]
-                    consume_message(code, message)
+                    with consume_lock:
+                        code = None if len(message) == 0 else message[0]
+                        consume_message(code, message)
             except Exception as e:
                 print("Python error: ")
                 print(e) # schlorp up errors (non-silently) cuz we don't care here
@@ -54,4 +56,5 @@ def send_scan():
 
 def send(code, body):
     with sr_lock:
+        #print("write", MSG_START + code.encode() + body.encode() + MSG_END)
         sr_port.write(MSG_START + code.encode() + body.encode() + MSG_END)

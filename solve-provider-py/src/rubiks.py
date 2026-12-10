@@ -8,7 +8,7 @@ U2 = "R L F2 B2 R' L' D2 R L F2 B2 R' L'"
 
 def solve(cube):
     #solve = sv.solve(cube, 19, 2)
-    return sv.solve(cube, 0, 2)
+    return sv.solve(cube, 1, 1)
 
 def canonize(solution: str):
     parenth = solution.index("(")
@@ -34,7 +34,7 @@ def random_moves():
 def invert_moves(moves_str):
     moves = moves_str.split(" ")
     inverted = [invert_single_move(move) for move in reversed(moves)]
-    return inverted
+    return " ".join(inverted)
 
 def invert_single_move(move):
     if len(move) == 2:

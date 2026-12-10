@@ -12,5 +12,6 @@ class Messaging {
     public:
     Messaging();
     static void send_message(const char *msg);
+    static void send_log(const char *msg);
     int read_messages(Stream *stream, void (*message_consumer)(char*));
 };

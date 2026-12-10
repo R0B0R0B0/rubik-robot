@@ -11,9 +11,10 @@ Messaging messaging;
 void process_message(char *msg) {
   byte kind = msg[0] - '0';
   if (kind == MSG_KIND_RUBIKS) {
-    Messaging::send_message(msg + 1);
+    Messaging::send_log(msg + 1);
     ins.from_rubiks(msg + 1);
     Serial.write(MSG_START);
+    Serial.write(MSG_KIND_LOG);
     Serial.write(String(ins.moves_n).c_str());
     ins.print_moves();
     Serial.write(MSG_END);
@@ -25,7 +26,7 @@ void process_message(char *msg) {
     Serial.write(MSG_END);
   }
   else
-    Messaging::send_message(msg);
+    Messaging::send_log(msg);
 }
 
 void setup_pins() {
@@ -49,7 +50,7 @@ void loop() {
 
   int code = messaging.read_messages(&Serial, process_message);
   if (code == 1)
-    Messaging::send_message("Message too long.");
+    Messaging::send_log("Message too long.");
 
   if (!ins.done)
     ins.tick();
@@ -59,7 +60,7 @@ void loop() {
     if (!scan_active) {
       char buf[55];
       scan_out(buf);
-      Messaging::send_message(buf);
+      Messaging::send_log(buf);
     }
   }
 }

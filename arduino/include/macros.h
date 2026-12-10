@@ -27,3 +27,4 @@
 
 #define MSG_KIND_RUBIKS 1
 #define MSG_KIND_SCAN 2
+#define MSG_KIND_LOG 3

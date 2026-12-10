@@ -44,3 +44,10 @@ void Messaging::send_message(const char *msg) {
     Serial.write(msg);
     Serial.write(MSG_END);
 }
+
+void Messaging::send_log(const char *msg) {
+    Serial.write(MSG_START);
+    Serial.write(MSG_KIND_LOG);
+    Serial.write(msg);
+    Serial.write(MSG_END);
+}

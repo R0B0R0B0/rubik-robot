@@ -70,7 +70,7 @@ void scan_start(Instructions *ins) {
     scan_reset();
     scan_active = true;
     scan_update();
-    Messaging::send_message("start");
+    Messaging::send_log("start");
 }
 
 /*
@@ -104,7 +104,7 @@ void scan_update() {
                 scans_n = 8;
             else {
                 scan_active = false;
-                Messaging::send_message("done");
+                Messaging::send_log("done");
             }
         }
     }

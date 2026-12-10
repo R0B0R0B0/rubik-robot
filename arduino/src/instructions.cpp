@@ -52,7 +52,7 @@ void Instructions::tick() {
 
     motor_move_t cur_move = this->moves[this->move_i];
     int step_pin = cur_move.motor;
-    int dir = cur_move.multiplier < 0 ? -1 : 1;
+    int dir = cur_move.multiplier < 0 ? 0 : 1;
     int steps = DEG45 * abs(cur_move.multiplier);
     
     // temporary
@@ -64,10 +64,13 @@ void Instructions::tick() {
     else if (step_pin == MOTOR_R)
         steps += 3;
     
+    if (step_pin == MOTOR_R || step_pin == MOTOR_L || step_pin == MOTOR_D)
+        dir = 1 - dir;
+    
     this->stepper_tick(dir, step_pin);
 
     if (++this->step_i >= steps) {
-        Messaging::send_message(String(steps).c_str());
+        //Messaging::send_log((String(move_i) + " done").c_str());
         this->step_i = 0;
         this->step_done = true;
         if (++this->move_i >= moves_n) {
