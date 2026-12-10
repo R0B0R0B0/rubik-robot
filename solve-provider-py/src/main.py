@@ -126,14 +126,15 @@ def send_moves():
         sr_port.write(MSG_START + b"1" + moves.encode() + MSG_END)
     return f"sent {moves}"
 
+TEST_SHUFFLE = "F R L B' D R2 F R L F' B2"
 @app.get("/a_shuffle")
 def a_shuffle():
-    moves = "F R L B' D R2 F R L F' B2"
+    moves = TEST_SHUFFLE
     return redirect(url_for("send_moves", moves=moves))
 
 @app.get("/anti_a_shuffle")
-def a_shuffle():
-    moves = "anti yllä"
+def anti_a_shuffle():
+    moves = invert_moves(TEST_SHUFFLE)
     return redirect(url_for("send_moves", moves=moves))
 
 
@@ -179,6 +180,19 @@ def random_moves():
         moves.append(side + modifier)
         prev_side = side
     return " ".join(moves)
+
+def invert_moves(moves_str):
+    moves = moves_str.split(" ")
+    inverted = [invert_single_move(move) for move in reversed(moves)]
+    return inverted
+
+def invert_single_move(move):
+    if len(move) == 2:
+        if move[1] == "2":
+            return move
+        elif move[1] == "'":
+            return move[0]
+    return move + "'"
 
 if __name__ == "__main__":
     threading.Thread(target=listen_serial, daemon=True).start()
