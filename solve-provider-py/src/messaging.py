@@ -1,0 +1,55 @@
+import threading
+
+from serial_helper import open_serial
+
+sr_lock = threading.Lock()
+sr_port = open_serial()
+print("Serial connected")
+#sr_port.write(f"{MSG_START}wassup{MSG_END}".encode())
+
+MSG_START = b"<"
+MSG_END = b">"
+
+message_buffer = bytearray()
+msg_open = False
+
+def read_messages():
+    global message_buffer, msg_open
+
+    messages = []
+
+    for byte in sr_port.read():
+        if byte == MSG_START[0]:
+            message_buffer.clear()
+            msg_open = True
+        elif byte == MSG_END[0]:
+            if msg_open:
+                messages.append(message_buffer.decode(errors="replace"))
+            message_buffer.clear()
+            msg_open = False
+        elif msg_open:
+            message_buffer.append(byte)
+
+    return messages
+
+def listen(consume_message):
+    def inner():
+        while True:
+            try:
+                for message in read_messages():
+                    code = None if len(message) == 0 else message[0]
+                    consume_message(code, message)
+            except Exception as e:
+                print("Python error: ")
+                print(e) # schlorp up errors (non-silently) cuz we don't care here
+    return inner
+
+def send_rubiks(body):
+    send("1", body) # 1 = rubiks str
+
+def send_scan():
+    send("2", "")
+
+def send(code, body):
+    with sr_lock:
+        sr_port.write(MSG_START + code.encode() + body.encode() + MSG_END)

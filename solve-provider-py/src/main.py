@@ -1,88 +1,24 @@
 import threading
-import random
 
-import serial
-import serial.tools.list_ports
 from flask import Flask, request, redirect, url_for
-import twophase.solver as sv
 
-#cubestring = 'DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL'
-#print(sv.solve(cubestring, 0, 10))
+import rubiks
+import messaging as msg
 
-MSG_START = b"<"
-MSG_END = b">"
-
-U = "R L F2 B2 R' L' D R L F2 B2 R' L'"
-U_prime = "R L F2 B2 R' L' D' R L F2 B2 R' L'"
-U2 = "R L F2 B2 R' L' D2 R L F2 B2 R' L'"
-
-def find_arduino_port():
-    for port in serial.tools.list_ports.comports():
-        if ("Arduino" in port.description or 
-            "CP2102" in port.description or
-            (port.manufacturer and "Silicon Labs" in port.manufacturer)):
-            return port.device
-    return None
-
-arduino_port = find_arduino_port()
-if not arduino_port:
-    print("Arduino not found")
-    exit()
-
-sr_port = serial.Serial(arduino_port, 115200, timeout=None)
-print("Serial connected")
-#sr_port.write(f"{MSG_START}wassup{MSG_END}".encode())
-
-sr_lock = threading.Lock()
-
-message_buffer = bytearray()
-msg_open = False
-
-def read_messages():
-    global message_buffer, msg_open
-
-    messages = []
-
-    for byte in sr_port.read():
-        if byte == MSG_START[0]:
-            message_buffer.clear()
-            msg_open = True
-        elif byte == MSG_END[0]:
-            if msg_open:
-                messages.append(message_buffer.decode(errors="replace"))
-            message_buffer.clear()
-            msg_open = False
-        elif msg_open:
-            message_buffer.append(byte)
-
-    return messages
-
-def listen_serial():
-    while True:
-        try:
-            for message in read_messages():
-                consume_message(message)
-        except Exception as e:
-            print("Python error: ")
-            print(e) # schlorp up errors (non-silently) cuz we don't care here
-
-def consume_message(message):
+def consume_message(code, message):
     print(f"Arduino says:\n{message}")
-    if len(message) > 0 and message[0] == "2":
-        send_solve_for(message[1:])
+    if code == "2":
+        send_solve_for(message)
 
 def send_solve_for(cube):
-    #solve = sv.solve(cube, 19, 2)
-    return send_solve(sv.solve(cube, 0, 2))
+    return send_solve(rubiks.solve(cube))
 
 def send_solve(solve):
     if "Error" in solve:
-        with sr_lock:
-            sr_port.write(MSG_START + b"1" + MSG_END) # 1 = rubiks str
+        msg.send_rubiks("")
         return None
-    transformed = transform_solution(solve)
-    with sr_lock:
-        sr_port.write(MSG_START + b"1" + transformed.encode() + MSG_END)
+    transformed = rubiks.canonize(solve)
+    msg.send_rubiks(transformed)
     return solve
 
 app = Flask(__name__)
@@ -96,7 +32,7 @@ def solve_page():
     solve = send_solve_for(cube)
     if solve is None:
         return "No solve"
-    transformed = transform_solution(solve)
+    transformed = rubiks.canonize(solve)
     
     html = "Solved:" + "<br>"
     html += solve + "<br>"
@@ -107,23 +43,20 @@ def solve_page():
 
 @app.get("/scan")
 def scan():
-    with sr_lock:
-        sr_port.write(MSG_START + b"2" + MSG_END)
+    msg.send_scan()
     return "sent scan signal"
 
 @app.get("/shuffle")
 def shuffle():
-    moves = random_moves()
+    moves = rubiks.random_moves()
     return redirect(url_for("send_moves", moves=moves))
-    #return send_moves()
 
 @app.get("/moves")
 def send_moves():
     moves = request.args.get("moves", None)
     if moves is None:
         return "Bad request"
-    with sr_lock:
-        sr_port.write(MSG_START + b"1" + moves.encode() + MSG_END)
+    msg.send_rubiks(moves)
     return f"sent {moves}"
 
 TEST_SHUFFLE = "F R L B' D R2 F R L F' B2"
@@ -134,9 +67,8 @@ def a_shuffle():
 
 @app.get("/anti_a_shuffle")
 def anti_a_shuffle():
-    moves = invert_moves(TEST_SHUFFLE)
+    moves = rubiks.invert_moves(TEST_SHUFFLE)
     return redirect(url_for("send_moves", moves=moves))
-
 
 @app.get("/")
 def index():
@@ -160,40 +92,6 @@ def index():
     html += f'<a href="{url_for("anti_a_shuffle")}">Anti A shuffle</a><br>'
     return html
 
-def transform_solution(solution: str):
-    parenth = solution.index("(")
-    solution = solution[:parenth-1]
-    solution = solution.replace("1", "")
-    solution = solution.replace("3", "'")
-    solution = solution.replace("U'", U_prime)
-    solution = solution.replace("U2", U2)
-    solution = solution.replace("U", U)
-    return solution
-
-def random_moves():
-    moves = []
-    prev_side = None
-    for _ in range(25):
-        while (side := "RFDLB"[random.randrange(5)]) == prev_side:
-            pass
-        modifier = ["", "", "", "'", "2"][random.randrange(5)]
-        moves.append(side + modifier)
-        prev_side = side
-    return " ".join(moves)
-
-def invert_moves(moves_str):
-    moves = moves_str.split(" ")
-    inverted = [invert_single_move(move) for move in reversed(moves)]
-    return inverted
-
-def invert_single_move(move):
-    if len(move) == 2:
-        if move[1] == "2":
-            return move
-        elif move[1] == "'":
-            return move[0]
-    return move + "'"
-
 if __name__ == "__main__":
-    threading.Thread(target=listen_serial, daemon=True).start()
+    threading.Thread(target=msg.listen(consume_message), daemon=True).start()
     app.run(host="localhost", port=app_port)
