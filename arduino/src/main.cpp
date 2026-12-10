@@ -47,13 +47,12 @@ void setup() {
 void loop() {
   if (killed) return;
 
+  int code = messaging.read_messages(&Serial, process_message);
+  if (code == 1)
+    Messaging::send_message("Message too long.");
+
   if (!ins.done)
     ins.tick();
-  else {
-    int code = messaging.read_messages(&Serial, process_message);
-    if (code == 1)
-      Messaging::send_message("Message too long.");
-  }
 
   if (ins.step_done && scan_active) {
     scan_update();
