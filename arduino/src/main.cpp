@@ -18,7 +18,7 @@ void process_message(char *msg) {
     ins.print_moves();
     Serial.write(MSG_END);
   }
-  else if (kind == 2) {
+  else if (kind == MSG_KIND_SCAN) {
     scan_start(&ins);
     Serial.write(MSG_START);
     ins.print_moves();

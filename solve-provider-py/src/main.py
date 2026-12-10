@@ -7,7 +7,7 @@ import messaging as msg
 
 def consume_message(code, message):
     print(f"Arduino says:\n{message}")
-    if code == "2":
+    if code == msg.MSG_KIND_SCAN:
         send_solve_for(message)
 
 def send_solve_for(cube):

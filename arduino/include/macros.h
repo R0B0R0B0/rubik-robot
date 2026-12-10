@@ -26,3 +26,4 @@
 #define MSG_END '>'
 
 #define MSG_KIND_RUBIKS 1
+#define MSG_KIND_SCAN 2

@@ -9,6 +9,8 @@ print("Serial connected")
 
 MSG_START = b"<"
 MSG_END = b">"
+MSG_KIND_RUBIKS = "1"
+MSG_KIND_SCAN = "2"
 
 message_buffer = bytearray()
 msg_open = False
@@ -45,10 +47,10 @@ def listen(consume_message):
     return inner
 
 def send_rubiks(body):
-    send("1", body) # 1 = rubiks str
+    send(MSG_KIND_RUBIKS, body)
 
 def send_scan():
-    send("2", "")
+    send(MSG_KIND_SCAN, "")
 
 def send(code, body):
     with sr_lock:
