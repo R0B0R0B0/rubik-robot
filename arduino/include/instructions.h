@@ -7,6 +7,7 @@ typedef struct {
 
 class Instructions {
 private:
+    void set_enabled_motor(int step_pin);
     void stepper_tick(int dir, int step_pin);
 
 public:

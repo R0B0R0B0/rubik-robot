@@ -16,6 +16,11 @@
 #define MOTOR_L 27
 #define MOTOR_F 14
 #define MOTOR_B 33
+#define MOTOR_D_EN 18
+#define MOTOR_R_EN 17
+#define MOTOR_L_EN 23
+#define MOTOR_F_EN 19
+#define MOTOR_B_EN 16
 
 #define DEG360 (200*8)
 #define DEG180 (200*4)

@@ -21,6 +21,22 @@ void Instructions::stepper_tick(int dir, int step_pin) {
     delayMicroseconds(500 / MICROSTEP_FACTOR);
 }
 
+void Instructions::set_enabled_motor(int step_pin) {
+    digitalWrite(MOTOR_D_EN, HIGH);
+    digitalWrite(MOTOR_R_EN, HIGH);
+    digitalWrite(MOTOR_L_EN, HIGH);
+    digitalWrite(MOTOR_F_EN, HIGH);
+    digitalWrite(MOTOR_B_EN, HIGH);
+    switch (step_pin) {
+        case MOTOR_D: digitalWrite(MOTOR_D_EN, LOW); break;
+        case MOTOR_R: digitalWrite(MOTOR_R_EN, LOW); break;
+        case MOTOR_L: digitalWrite(MOTOR_L_EN, LOW); break;
+        case MOTOR_F: digitalWrite(MOTOR_F_EN, LOW); break;
+        case MOTOR_B: digitalWrite(MOTOR_B_EN, LOW); break;
+        default: break;
+    }
+}
+
 void Instructions::from_rubiks(char* rubiks_str) {
     this->reset();
     parse_rubiks_str(rubiks_str, this);
@@ -37,6 +53,7 @@ void Instructions::reset() {
     this->step_i = 0;
     this->step_done = false;
     this->done = true;
+    this->set_enabled_motor(-1);
 }
 
 void Instructions::add_move(int motor, int multiplier) {
@@ -71,6 +88,8 @@ void Instructions::tick() {
     if (step_pin == MOTOR_R || step_pin == MOTOR_L || step_pin == MOTOR_D)
         dir = 1 - dir;
     
+    this->set_enabled_motor(step_pin);
+    
     this->stepper_tick(dir, step_pin);
 
     if (++this->step_i >= steps) {
@@ -80,6 +99,7 @@ void Instructions::tick() {
         if (++this->move_i >= moves_n) {
             this->move_i = 0;
             this->done = true;
+            this->set_enabled_motor(-1);
         }
     }
 }

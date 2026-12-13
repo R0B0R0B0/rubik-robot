@@ -36,6 +36,11 @@ void setup_pins() {
   pinMode(MOTOR_L, OUTPUT);
   pinMode(MOTOR_F, OUTPUT);
   pinMode(MOTOR_B, OUTPUT);
+  pinMode(MOTOR_D_EN, OUTPUT);
+  pinMode(MOTOR_R_EN, OUTPUT);
+  pinMode(MOTOR_L_EN, OUTPUT);
+  pinMode(MOTOR_F_EN, OUTPUT);
+  pinMode(MOTOR_B_EN, OUTPUT);
 }
 
 void setup() {
@@ -43,6 +48,7 @@ void setup() {
   connect_kill_switch(KILL_PIN);
   Serial.begin(115200);
   delay(1000);
+  ins.reset();
 }
 
 void loop() {
