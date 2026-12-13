@@ -56,13 +56,14 @@ void Instructions::tick() {
     int steps = DEG45 * abs(cur_move.multiplier);
     
     // temporary
-    if (true) {}
-    else if (step_pin == MOTOR_B)
+    if (step_pin == MOTOR_B)
+        steps += 4;
+    else if (step_pin == MOTOR_F)
         steps += 4;
     else if (step_pin == MOTOR_L)
         steps += 2;
     else if (step_pin == MOTOR_R)
-        steps += 3;
+        steps += 4;
     
     if (step_pin == MOTOR_R || step_pin == MOTOR_L || step_pin == MOTOR_D)
         dir = 1 - dir;
