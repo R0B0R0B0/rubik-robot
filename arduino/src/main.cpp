@@ -58,8 +58,9 @@ void loop() {
   if (ins.step_done && scan_active) {
     scan_update();
     if (!scan_active) {
-      char buf[55];
-      scan_out(buf);
+      char buf[56] = {[0] = '0' + MSG_KIND_SCAN};
+      scan_out(buf + 1);
+      // just send_log because results have too much error
       Messaging::send_log(buf);
     }
   }
