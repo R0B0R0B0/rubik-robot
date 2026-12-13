@@ -6,7 +6,7 @@
 
 const int Instructions::MAX_MOVES;
 
-// microstep setting constant. relative to a default of 1/16 microstep setting
+// microstep setting constant. relative to a default of 1/16 microstep setting (now 1/4)
 static const int MICROSTEP_FACTOR = 4;
 
 static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins);
@@ -21,6 +21,7 @@ void Instructions::stepper_tick(int dir, int step_pin) {
     delayMicroseconds(500 / MICROSTEP_FACTOR);
 }
 
+/** Enables the motor of the given `step_pin` and disables others. Disables all if called with no valid step pin. */
 void Instructions::set_enabled_motor(int step_pin) {
     digitalWrite(MOTOR_D_EN, HIGH);
     digitalWrite(MOTOR_R_EN, HIGH);
@@ -37,6 +38,7 @@ void Instructions::set_enabled_motor(int step_pin) {
     }
 }
 
+/** Takes a string of rubik's cube moves and turns it into motor move instructions. */
 void Instructions::from_rubiks(char* rubiks_str) {
     this->reset();
     parse_rubiks_str(rubiks_str, this);
@@ -56,6 +58,7 @@ void Instructions::reset() {
     this->set_enabled_motor(-1);
 }
 
+/** Adds a motor move. Assumes that buffer overflow has already been checked against to simplify propagating errors. */
 void Instructions::add_move(int motor, int multiplier) {
     motor_move_t* m = &this->moves[this->moves_n++];
     m->motor = motor;
@@ -85,6 +88,7 @@ void Instructions::tick() {
     else if (step_pin == MOTOR_R)
         steps += 4;
     
+    // temporary direction flip
     if (step_pin == MOTOR_R || step_pin == MOTOR_L || step_pin == MOTOR_D)
         dir = 1 - dir;
     
@@ -93,10 +97,12 @@ void Instructions::tick() {
     this->stepper_tick(dir, step_pin);
 
     if (++this->step_i >= steps) {
+        // one motor move done
         //Messaging::send_log((String(move_i) + " done").c_str());
         this->step_i = 0;
         this->step_done = true;
         if (++this->move_i >= moves_n) {
+            // all motor moves done
             this->move_i = 0;
             this->done = true;
             this->set_enabled_motor(-1);
@@ -116,6 +122,10 @@ void Instructions::print_moves() {
     Serial.println("]");
 }
 
+/**
+ * Parses a rubiks move (like R2) given by a character pointer and a length. Adds the corresponding motor move to `moves`.  
+ * Returns 1 instead if the move couldn't be parsed.
+ */
 static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins) {
     int motor;
     bool invert = false;
@@ -150,11 +160,18 @@ static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins) 
     return 0;
 }
 
+/**
+ * Parses a string of rubiks cube moves (like R L F2 B2 R' L' D R L F2 B2 R' L'). Adds each successfully parsed move to `moves`.  
+ * Processes the string as segments separated by spaces without modifying the original string.
+ */
 static void parse_rubiks_str(char *rubiks_str, Instructions *ins) {
+    // finds word starts (where char isn't space or null) and then finds where it ends, passing the string slice to parse_rubiks_move. repeats until null.
     char *word_begin = NULL;
     for (char *p = rubiks_str; ; p++) {
         if (*p == ' ' || *p == '\0') {
             if (word_begin != NULL) {
+                // word found
+
                 if (ins->moves_n >= Instructions::MAX_MOVES)
                     break; // todo better handling
                 int code = parse_rubiks_move(word_begin, p - word_begin, ins);

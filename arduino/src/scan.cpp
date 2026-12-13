@@ -73,33 +73,21 @@ void scan_start(Instructions *ins) {
     Messaging::send_log("start");
 }
 
-/*
-int color(int values[4]) {
-    int bounds[6][4][2]; // placeholder
-    int best_score = 0;
-    int best_score_i = -1;
-    for (int i = 0; i < 6; i++) {
-        int score = 0;
-        for (int j = 0; j < 4; j++) {
-            if (values[j] > bounds[i][j][0] && values[j] < bounds[i][j][1])
-                score++;
-        }
-        if (score > best_score) {
-            best_score = score;
-            best_score_i = i;
-        }
-    }
-    return best_score_i;
-}*/
-
-/** called each time a motor move finishes (and at start) */
+/**
+ * Called each time a motor move finishes (and at start).  
+ * While not pretty, this way of doing this allows to reuse the Instructions class for 
+ * the scanning process while not complicating its structure with new scan instructions 
+ * which would increase the memory usage of the class.
+ */
 void scan_update() {
     if (!scan_active)
         return;
     
+    // if is in a "cube manipulation" stage where sticker colors aren't being scanned
     if (gaps_n > 0) {
         gaps_n--;
         if (gaps_n == 0) {
+            // switch to scanning stage or end process
             if (scan_round < 6)
                 scans_n = 8;
             else {
@@ -108,12 +96,13 @@ void scan_update() {
             }
         }
     }
+    // if is in a scanning stage
     else if (scans_n > 0) {
         coord_t pos = scan_positions[scan_i++];
         grid[pos.row - 1][pos.col - 1] = read_sensor();
         scans_n--;
         if (scans_n == 0)
-            gaps_n = gaps[scan_round++];
+            gaps_n = gaps[scan_round++]; // switch to cube manipulation stage
     }
 }
 

@@ -5,15 +5,16 @@ from flask import Flask, request, redirect, url_for
 import rubiks
 import messaging as msg
 
-def consume_message(code, message):
+# message consumer for serial communication
+def consume_message(code: str | None, message: str):
     print(f"Arduino says:\n{message}")
     if code == msg.MSG_KIND_SCAN:
         send_solve_for(message)
 
-def send_solve_for(cube):
+def send_solve_for(cube: str) -> str | None:
     return send_solve(rubiks.solve(cube))
 
-def send_solve(solve):
+def send_solve(solve: str) -> str | None:
     if "Error" in solve:
         msg.send_rubiks("")
         return None
@@ -72,6 +73,7 @@ def anti_a_shuffle():
 
 @app.get("/")
 def index():
+    # predefined example inputs for the solver
     ex = {
         "U": "UUUUUUUUUBBBRRRRRRRRRFFFFFFDDDDDDDDDFFFLLLLLLLLLBBBBBB",
         "R": "UUFUUFUUFRRRRRRRRRFFDFFDFFDDDBDDBDDBLLLLLLLLLUBBUBBUBB",

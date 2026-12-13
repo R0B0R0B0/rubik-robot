@@ -18,6 +18,10 @@ def find_esp_port():
     return None
 
 def open_serial():
+    """
+    Tries to find a port connected to esp32 or Arduino and opens a pyserial port on it.  
+    Exits the program if port not found (the microcontroller is an essential part of the program)
+    """
     port = find_esp_port() or find_arduino_port()
 
     if not port:

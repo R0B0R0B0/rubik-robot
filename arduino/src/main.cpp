@@ -8,11 +8,14 @@
 Instructions ins;
 Messaging messaging;
 
+// message consumer for serial communication (Messaging::read_messages)
 void process_message(char *msg) {
   byte kind = msg[0] - '0';
   if (kind == MSG_KIND_RUBIKS) {
-    Messaging::send_log(msg + 1);
-    ins.from_rubiks(msg + 1);
+    Messaging::send_log(msg + 1); // log the string of rubik's cube moves for debugging
+    ins.from_rubiks(msg + 1); // +1 skips the kind byte
+
+    // log the created instructions and its length
     Serial.write(MSG_START);
     Serial.write(MSG_KIND_LOG);
     Serial.write(String(ins.moves_n).c_str());
@@ -59,7 +62,7 @@ void loop() {
     Messaging::send_log("Message too long.");
 
   if (!ins.done)
-    ins.tick();
+    ins.tick(); // tick when there are motor moves to be performed
 
   if (ins.step_done && scan_active) {
     scan_update();

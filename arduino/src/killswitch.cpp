@@ -2,6 +2,9 @@
 
 volatile bool killed = false;
 
+/**
+ * Callback for a signal on the kill switch pin. Sets `killed`, which can be used by the program in whichever way to halt the program or sections of it.
+ */
 void kill() {
     static volatile unsigned long lastTime = 0;
     const int wait = 500;

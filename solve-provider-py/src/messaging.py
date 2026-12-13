@@ -1,4 +1,5 @@
 import threading
+from collections.abc import Callable
 
 from serial_helper import open_serial
 
@@ -16,7 +17,8 @@ MSG_KIND_SCAN = "2"
 message_buffer = bytearray()
 msg_open = False
 
-def read_messages():
+def read_messages() -> list[str]:
+    "Reads bytes from the serial port byte-by-byte, collecting messages wrapped in start and end markers and returns them"
     global message_buffer, msg_open
 
     messages = []
@@ -35,7 +37,8 @@ def read_messages():
 
     return messages
 
-def listen(consume_message):
+def listen(consume_message: Callable[[str | None, str], None]) -> Callable:
+    "Makes a serial listen thread target function that uses the given message consumer callback"
     def inner():
         while True:
             try:
@@ -45,16 +48,22 @@ def listen(consume_message):
                         consume_message(code, message)
             except Exception as e:
                 print("Python error: ")
-                print(e) # schlorp up errors (non-silently) cuz we don't care here
+                print(e) # schlorp up errors (non-silently) cuz we don't care here (one failed communication shouldn't drop it completely)
     return inner
 
-def send_rubiks(body):
+def send_rubiks(body: str):
+    "Sends a string of rubik's cube moves to serial. Prepends the rubiks message kind."
     send(MSG_KIND_RUBIKS, body)
 
 def send_scan():
+    "Sends a scan signal to serial (an empty message with scan kind)"
     send(MSG_KIND_SCAN, "")
 
-def send(code, body):
+def send(code: str, body: str):
+    """
+    Sends a message to serial wrapped in message start and end markers. 
+    `code` is a character specifying the kind of the message which is prepended to the message body.
+    """
     with sr_lock:
         #print("write", MSG_START + code.encode() + body.encode() + MSG_END)
         sr_port.write(MSG_START + code.encode() + body.encode() + MSG_END)
