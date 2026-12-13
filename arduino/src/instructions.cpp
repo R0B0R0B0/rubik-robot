@@ -6,6 +6,9 @@
 
 const int Instructions::MAX_MOVES;
 
+// microstep setting constant. relative to a default of 1/16 microstep setting
+static const int MICROSTEP_FACTOR = 4;
+
 static int parse_rubiks_move(char* rubiks_move, uint8_t len, Instructions *ins);
 
 static void parse_rubiks_str(char* rubiks_str, Instructions *ins);
@@ -13,9 +16,9 @@ static void parse_rubiks_str(char* rubiks_str, Instructions *ins);
 void Instructions::stepper_tick(int dir, int step_pin) {
     digitalWrite(DIR_PIN, dir);
     digitalWrite(step_pin, HIGH);
-    delayMicroseconds(500);
+    delayMicroseconds(500 / MICROSTEP_FACTOR);
     digitalWrite(step_pin, LOW);
-    delayMicroseconds(500);
+    delayMicroseconds(500 / MICROSTEP_FACTOR);
 }
 
 void Instructions::from_rubiks(char* rubiks_str) {
@@ -53,7 +56,7 @@ void Instructions::tick() {
     motor_move_t cur_move = this->moves[this->move_i];
     int step_pin = cur_move.motor;
     int dir = cur_move.multiplier < 0 ? 0 : 1;
-    int steps = DEG45 * abs(cur_move.multiplier);
+    int steps = DEG45 * abs(cur_move.multiplier) * MICROSTEP_FACTOR;
     
     // temporary
     if (step_pin == MOTOR_B)
